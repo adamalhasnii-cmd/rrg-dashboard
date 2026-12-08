@@ -953,15 +953,24 @@ def render_html(payload: dict[str, Any]) -> str:
     initToggles();
     renderAll();
 
-    // 1. Hitung mundur reload halaman (mm:ss) sinkron dengan REFRESH_SECONDS
-    const pageLoadedMs = Date.now();
+    // Hitung mundur menuju jadwal update 30 menit berikutnya (:00 / :30), tidak reset saat buka tab
     const totalRefreshSec = Number(PAYLOAD.refresh_seconds) || 1800;
+    const intervalMs = totalRefreshSec * 1000;
+    const nowInit = Date.now();
+    let targetReloadMs = Math.ceil(nowInit / intervalMs) * intervalMs;
+    if (targetReloadMs - nowInit < 5000) {{
+      targetReloadMs += intervalMs;
+    }}
+    let reloadTriggered = false;
     function updateReloadCountdown() {{
-      const elapsedSec = Math.floor((Date.now() - pageLoadedMs) / 1000);
-      const remSec = Math.max(0, totalRefreshSec - elapsedSec);
+      const remSec = Math.max(0, Math.floor((targetReloadMs - Date.now()) / 1000));
       const mm = String(Math.floor(remSec / 60)).padStart(2, "0");
       const ss = String(remSec % 60).padStart(2, "0");
       document.getElementById("pill-reload").textContent = `Reload dalam ${{mm}}:${{ss}}`;
+      if (remSec === 0 && !reloadTriggered) {{
+        reloadTriggered = true;
+        window.location.reload();
+      }}
     }}
     updateReloadCountdown();
     setInterval(updateReloadCountdown, 1000);
